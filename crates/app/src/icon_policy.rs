@@ -97,20 +97,7 @@ pub(crate) fn load_icon_file(path: &Path, px: u32) -> Option<arke_core::thumbs::
         return None;
     }
     let px = if px == 0 { 256 } else { px };
-    #[cfg(windows)]
-    {
-        crate::platform::windows::icons::icon_file(path, px)
-    }
-    #[cfg(target_os = "linux")]
-    {
-        crate::media::fit_icon(arke_platform::linux::icons::render(path, px)?, px)
-    }
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        let bytes = std::fs::read(path).ok()?;
-        let icon = arke_core::thumbs::decode_thumbnail(&bytes, px).ok()?;
-        crate::media::fit_icon(icon, px)
-    }
+    crate::platform::sys::icon_file(path, px)
 }
 
 #[cfg(test)]

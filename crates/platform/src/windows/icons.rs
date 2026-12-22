@@ -173,8 +173,7 @@ pub fn icon_file(path: &Path, px: u32) -> Option<Thumbnail> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
-        .map(str::to_ascii_lowercase)
-        .unwrap_or_default();
+        .map_or_default(str::to_ascii_lowercase);
     let px = px.clamp(16, LARGEST_ICON);
     match ext.as_str() {
         "ico" | "icl" => resource_icon(path, 0, px),

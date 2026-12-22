@@ -32,7 +32,7 @@ jobs:
         with:
           tool: cargo-about
       - name: install Inno Setup
-        uses: ./.github/actions/install-inno-setup
+        uses: ./.github/actions/install-inno-setup # zizmor: ignore[self-repository] actionlint does not accept $/ yet; the checkout above is this commit
       - name: build
         shell: bash
         env:
