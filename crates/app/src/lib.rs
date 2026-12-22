@@ -103,6 +103,7 @@ mod global_search;
 mod home;
 #[cfg(windows)]
 mod host_pipe;
+mod icon_policy;
 mod instance;
 mod key_reorder;
 mod known_places;

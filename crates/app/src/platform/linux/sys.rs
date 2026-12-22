@@ -292,6 +292,11 @@ pub(crate) use super::icons::{
     has_thumbnail_handler, registered_default_icon, registered_type_name,
 };
 
+/// The picture in an icon file (PNG, SVG, ICO), `px` wide.
+pub(crate) fn icon_file(path: &std::path::Path, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    super::icons::icon_resource(path, 0, px)
+}
+
 /// Runs `f` for a file operation: Arke's own (`file_ops.rs`) need no thread set up for them, so
 /// it runs on this one.
 #[expect(

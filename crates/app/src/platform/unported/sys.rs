@@ -825,3 +825,11 @@ pub(crate) fn has_thumbnail_handler(_ext: &str) -> bool {
 pub(crate) fn registered_type_name(_ext: &str) -> Option<String> {
     None
 }
+
+/// The picture in an icon file, decoded as an image. Background thread.
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn icon_file(path: &Path, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    let bytes = std::fs::read(path).ok()?;
+    let icon = arke_core::thumbs::decode_thumbnail(&bytes, px.max(1)).ok()?;
+    crate::media::fit_icon(icon, px)
+}

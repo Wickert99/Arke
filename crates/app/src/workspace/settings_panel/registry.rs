@@ -123,6 +123,7 @@ pub(super) enum GroupId {
     Data,
     Colors,
     Type,
+    Icons,
     Shown,
     Clicking,
     ViewSort,
@@ -228,6 +229,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Type,
         PageId::Appearance,
         Some("settings.group_type"),
+    ),
+    GroupDef::boxed(
+        GroupId::Icons,
+        PageId::Appearance,
+        Some("settings.group_icons"),
     ),
     GroupDef::boxed(
         GroupId::Shown,
@@ -693,6 +699,39 @@ pub(super) static ROWS: &[Row] = &[
         "arrange",
         "customize",
     ]),
+    Row::new(
+        (P::Appearance, G::Icons, 10),
+        "windows-file-icons",
+        "settings.windows_file_icons",
+        appearance::windows_file_icons,
+    )
+    .words(&["shell icons", "explorer icons", "native icons"])
+    .holds(on_off!(use_windows_file_icons)),
+    Row::new(
+        (P::Appearance, G::Icons, 20),
+        "custom-extension-icons",
+        "settings.custom_extension_icons",
+        appearance::custom_extension_icons,
+    )
+    .words(&["ico", "override", "lua"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.custom_extension_icons != d.custom_extension_icons,
+        copy: |to, from| {
+            to.custom_extension_icons
+                .clone_from(&from.custom_extension_icons);
+        },
+        words: |s| {
+            Cow::Owned(if s.custom_extension_icons.is_empty() {
+                t!("settings.custom_extension_icons_none").into_owned()
+            } else {
+                s.custom_extension_icons
+                    .keys()
+                    .map(|ext| format!(".{ext}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+        },
+    })),
     // Browsing.
     Row::new(
         (P::Browsing, G::Shown, 10),

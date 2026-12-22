@@ -1097,6 +1097,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "icon lookup cache; an answer calls the probe's `changed`, which redraws",
     ),
     (
+        "icon_policy.rs POLICY",
+        "which icons files show; Settings writes it and notifies, and views ask for new media keys",
+    ),
+    (
         "media.rs PROBE",
         "the icon probe thread's queue; never drawn",
     ),

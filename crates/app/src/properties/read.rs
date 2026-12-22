@@ -147,11 +147,13 @@ fn hero_of(services: &Services, row: &Row) -> (Option<Arc<RenderImage>>, bool, O
         let image = crate::media::to_render_image(frame);
         return (image.clone(), image.is_some(), None);
     }
-    let thumb = if wants_system_icon(entry) {
+    let thumb = if let Some(path) = crate::icon_policy::custom_path(entry.extension()) {
+        crate::icon_policy::load_icon_file(&path, crate::media::SYSTEM_ICON_SIZE)
+    } else if wants_system_icon(entry) {
         services
             .shell
             .file_icon(&row.path, crate::media::SYSTEM_ICON_SIZE)
-    } else if wants_type_icon(entry) {
+    } else if wants_type_icon(entry) || crate::icon_policy::windows_file_icons() {
         services.shell.type_icon(entry.extension(), 0)
     } else {
         None

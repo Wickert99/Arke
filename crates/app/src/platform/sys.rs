@@ -449,3 +449,16 @@ pub(crate) use super::port::sys::{
 pub(crate) use super::windows::dragimage::{
     has_thumbnail_handler, registered_default_icon, registered_type_name,
 };
+
+/// The picture in an icon file the user picked for an extension (`.ico`, `.png`, `.svg`).
+/// Background thread.
+pub(crate) fn icon_file(path: &std::path::Path, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    #[cfg(windows)]
+    {
+        super::windows::icons::icon_file(path, px)
+    }
+    #[cfg(not(windows))]
+    {
+        super::port::sys::icon_file(path, px)
+    }
+}

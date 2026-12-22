@@ -171,6 +171,10 @@ pub(crate) struct SettingsPanel {
     expanded: HashSet<&'static str>,
     /// Background image path input.
     image_input: Entity<TextInput>,
+    /// Appearance › custom extension icon: the extension.
+    pub(super) icon_ext_input: Entity<TextInput>,
+    /// Appearance › custom extension icon: the icon file path.
+    pub(super) icon_path_input: Entity<TextInput>,
     /// Installed fonts, listed in the background when the page opens.
     fonts: Rc<Vec<SharedString>>,
     /// Selected category index.
@@ -271,6 +275,7 @@ pub(super) enum Browse {
     BackgroundImage,
     OpenWithProgram,
     ImportSettings,
+    CustomIcon,
 }
 
 impl Browse {
@@ -297,6 +302,12 @@ impl Browse {
                 t!("backup.filter"),
                 "*.json",
                 downloads,
+            ),
+            Self::CustomIcon => (
+                t!("settings.custom_extension_icons_pick"),
+                t!("settings.custom_extension_icons_filter"),
+                "*.ico;*.png;*.svg;*.jpg;*.jpeg;*.bmp;*.gif;*.webp",
+                None,
             ),
         };
         crate::shell::PickRequest {
@@ -660,6 +671,15 @@ impl Workspace {
             }),
             // Imported even if the page closed meanwhile; only its note then goes nowhere.
             Browse::ImportSettings => backup::import_settings(path, self.settings_view(), cx),
+            Browse::CustomIcon => {
+                if let Some(panel) = self.settings_view() {
+                    let _ = panel.update(cx, |panel, cx| {
+                        panel.icon_path_input.update(cx, |input, cx| {
+                            input.set_text(path.display().to_string(), cx);
+                        });
+                    });
+                }
+            }
         }
         cx.notify();
     }
@@ -801,6 +821,12 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&image_input, window, Self::on_image_input));
+        let icon_ext_input = cx.new(|cx| {
+            TextInput::new(t!("settings.custom_extension_icons_ext").to_string(), cx).key_stop()
+        });
+        let icon_path_input = cx.new(|cx| {
+            TextInput::new(t!("settings.custom_extension_icons_path").to_string(), cx).key_stop()
+        });
         let import_input =
             cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
         subscriptions.push(cx.subscribe_in(&import_input, window, Self::on_import_input));
@@ -913,6 +939,8 @@ impl SettingsPanel {
                 HashSet::new()
             },
             image_input,
+            icon_ext_input,
+            icon_path_input,
             fonts: Rc::default(),
             category: 0,
             index_watch: None,

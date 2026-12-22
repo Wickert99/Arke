@@ -3013,6 +3013,198 @@ settings.show_extensions:
   it: Mostra estensioni dei nomi file
   pl: Pokaż rozszerzenia nazw plików
   uk: Показувати розширення імен файлів
+settings.group_icons:
+  en: File icons
+  zh-TW: 檔案圖示
+  zh-CN: 文件图标
+  de: Dateisymbole
+  es: Iconos de archivo
+  pt-BR: Ícones de arquivo
+  ja: ファイルアイコン
+  ru: Значки файлов
+  fr: Icônes de fichiers
+  ko: 파일 아이콘
+  th: ไอคอนไฟล์
+  vi: Biểu tượng tệp
+  it: Icone dei file
+  pl: Ikony plików
+  uk: Піктограми файлів
+settings.windows_file_icons:
+  en: Use Windows file icons
+  zh-TW: 使用 Windows 檔案圖示
+  zh-CN: 使用 Windows 文件图标
+  de: Windows-Dateisymbole verwenden
+  es: Usar iconos de archivo de Windows
+  pt-BR: Usar ícones de arquivo do Windows
+  ja: Windows のファイルアイコンを使う
+  ru: Использовать значки файлов Windows
+  fr: Utiliser les icônes de fichiers Windows
+  ko: Windows 파일 아이콘 사용
+  th: ใช้ไอคอนไฟล์ของ Windows
+  vi: Dùng biểu tượng tệp của Windows
+  it: Usa le icone file di Windows
+  pl: Używaj ikon plików Windows
+  uk: Використовувати піктограми файлів Windows
+settings.windows_file_icons_desc:
+  en: Show the same icons File Explorer uses for each file type. Turn off to use Arke's drawn icons.
+  zh-TW: 顯示檔案總管為每種檔案類型使用的相同圖示。關閉則使用 Arke 繪製的圖示。
+  zh-CN: 显示文件资源管理器为每种文件类型使用的相同图标。关闭则使用 Arke 绘制的图标。
+  de: Dieselben Symbole zeigen, die der Explorer für jeden Dateityp verwendet. Ausgeschaltet gelten Arkes gezeichnete Symbole.
+  es: Mostrar los mismos iconos que el Explorador de archivos usa para cada tipo. Desactivado, se usan los iconos dibujados de Arke.
+  pt-BR: Mostrar os mesmos ícones que o Explorador de Arquivos usa para cada tipo. Desligado, valem os ícones desenhados do Arke.
+  ja: エクスプローラーが種類ごとに使うのと同じアイコンを表示します。オフにすると Arke の描画アイコンになります。
+  ru: Показывать те же значки, что Проводник использует для каждого типа файлов. Если выключено, остаются нарисованные значки Arke.
+  fr: Afficher les mêmes icônes que l’Explorateur de fichiers pour chaque type. Désactivé, Arke utilise ses icônes dessinées.
+  ko: 파일 탐색기가 각 파일 형식에 쓰는 것과 같은 아이콘을 표시합니다. 끄면 Arke가 그린 아이콘을 사용합니다.
+  th: แสดงไอคอนเดียวกับที่ File Explorer ใช้สำหรับแต่ละชนิดไฟล์ ปิดแล้วจะใช้ไอคอนที่ Arke วาด
+  vi: Hiện cùng biểu tượng mà File Explorer dùng cho từng loại tệp. Tắt thì dùng biểu tượng Arke vẽ.
+  it: Mostra le stesse icone che Esplora file usa per ogni tipo. Disattivato, restano le icone disegnate di Arke.
+  pl: "Pokazuj te same ikony, których Eksplorator plików używa dla każdego typu. Wyłączone: rysowane ikony Arke."
+  uk: Показувати ті самі піктограми, які Файловий провідник використовує для кожного типу. Вимкнено — лишаються намальовані піктограми Arke.
+settings.custom_extension_icons:
+  en: Custom extension icons
+  zh-TW: 自訂副檔名圖示
+  zh-CN: 自定义扩展名图标
+  de: Eigene Symbole je Erweiterung
+  es: Iconos personalizados por extensión
+  pt-BR: Ícones personalizados por extensão
+  ja: 拡張子ごとのカスタムアイコン
+  ru: Свои значки для расширений
+  fr: Icônes personnalisées par extension
+  ko: 확장자별 사용자 아이콘
+  th: ไอคอนกำหนดเองตามนามสกุล
+  vi: Biểu tượng tùy chỉnh theo phần mở rộng
+  it: Icone personalizzate per estensione
+  pl: Własne ikony rozszerzeń
+  uk: Власні піктограми для розширень
+settings.custom_extension_icons_desc:
+  en: "Override the icon for a file extension with an .ico, .png, or .svg file. Stored in settings.json as custom_extension_icons, for example {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Overrides win over Windows and drawn icons."
+  zh-TW: "用 .ico、.png 或 .svg 檔覆寫某個副檔名的圖示。存在 settings.json 的 custom_extension_icons，例如 {\"lua\": \"C:\\\\icons\\\\lua.ico\"}。覆寫優先於 Windows 與繪製圖示。"
+  zh-CN: "用 .ico、.png 或 .svg 文件覆盖某个扩展名的图标。保存在 settings.json 的 custom_extension_icons，例如 {\"lua\": \"C:\\\\icons\\\\lua.ico\"}。覆盖优先于 Windows 与绘制图标。"
+  de: "Das Symbol einer Dateierweiterung durch eine .ico-, .png- oder .svg-Datei ersetzen. Gespeichert in settings.json unter custom_extension_icons, etwa {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Eigene Symbole gelten vor Windows- und gezeichneten Symbolen."
+  es: "Sustituir el icono de una extensión con un archivo .ico, .png o .svg. Se guarda en settings.json como custom_extension_icons, por ejemplo {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Estas sustituciones ganan a los iconos de Windows y a los dibujados."
+  pt-BR: "Substituir o ícone de uma extensão por um arquivo .ico, .png ou .svg. Fica em settings.json como custom_extension_icons, por exemplo {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. A substituição vale antes dos ícones do Windows e dos desenhados."
+  ja: "拡張子のアイコンを .ico、.png、.svg ファイルで置き換えます。settings.json の custom_extension_icons に保存されます。例: {\"lua\": \"C:\\\\icons\\\\lua.ico\"}。Windows のアイコンや描画アイコンより優先されます。"
+  ru: "Заменить значок расширения файлом .ico, .png или .svg. Хранится в settings.json как custom_extension_icons, например {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Свои значки важнее значков Windows и нарисованных."
+  fr: "Remplacer l’icône d’une extension par un fichier .ico, .png ou .svg. Enregistré dans settings.json sous custom_extension_icons, par exemple {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Ces icônes passent avant celles de Windows et les icônes dessinées."
+  ko: "파일 확장자의 아이콘을 .ico, .png 또는 .svg 파일로 바꿉니다. settings.json의 custom_extension_icons에 저장됩니다. 예: {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Windows 아이콘과 그린 아이콘보다 우선합니다."
+  th: "แทนที่ไอคอนของนามสกุลไฟล์ด้วยไฟล์ .ico, .png หรือ .svg เก็บใน settings.json เป็น custom_extension_icons เช่น {\"lua\": \"C:\\\\icons\\\\lua.ico\"} การแทนที่มีผลเหนือไอคอน Windows และไอคอนที่วาด"
+  vi: "Ghi đè biểu tượng của phần mở rộng bằng tệp .ico, .png hoặc .svg. Lưu trong settings.json dưới custom_extension_icons, ví dụ {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Ghi đè được ưu tiên hơn biểu tượng Windows và biểu tượng vẽ."
+  it: "Sostituire l’icona di un’estensione con un file .ico, .png o .svg. Salvato in settings.json come custom_extension_icons, ad esempio {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Le sostituzioni prevalgono sulle icone di Windows e su quelle disegnate."
+  pl: "Zastąp ikonę rozszerzenia plikiem .ico, .png lub .svg. Zapisane w settings.json jako custom_extension_icons, na przykład {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Własne ikony mają pierwszeństwo przed ikonami Windows i rysowanymi."
+  uk: "Замінити піктограму розширення файлом .ico, .png або .svg. Зберігається в settings.json як custom_extension_icons, наприклад {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Власні піктограми мають перевагу над піктограмами Windows і намальованими."
+settings.custom_extension_icons_ext:
+  en: lua
+  zh-TW: lua
+  zh-CN: lua
+  de: lua
+  es: lua
+  pt-BR: lua
+  ja: lua
+  ru: lua
+  fr: lua
+  ko: lua
+  th: lua
+  vi: lua
+  it: lua
+  pl: lua
+  uk: lua
+settings.custom_extension_icons_path:
+  en: Icon file path
+  zh-TW: 圖示檔路徑
+  zh-CN: 图标文件路径
+  de: Pfad der Symboldatei
+  es: Ruta del archivo de icono
+  pt-BR: Caminho do arquivo de ícone
+  ja: アイコンファイルのパス
+  ru: Путь к файлу значка
+  fr: Chemin du fichier d’icône
+  ko: 아이콘 파일 경로
+  th: พาธไฟล์ไอคอน
+  vi: Đường dẫn tệp biểu tượng
+  it: Percorso del file icona
+  pl: Ścieżka pliku ikony
+  uk: Шлях до файлу піктограми
+settings.custom_extension_icons_add:
+  en: Add
+  zh-TW: 新增
+  zh-CN: 添加
+  de: Hinzufügen
+  es: Agregar
+  pt-BR: Adicionar
+  ja: 追加
+  ru: Добавить
+  fr: Ajouter
+  ko: 추가
+  th: เพิ่ม
+  vi: Thêm
+  it: Aggiungi
+  pl: Dodaj
+  uk: Додати
+settings.custom_extension_icons_remove:
+  en: Remove
+  zh-TW: 移除
+  zh-CN: 删除
+  de: Entfernen
+  es: Quitar
+  pt-BR: Remover
+  ja: 削除
+  ru: Удалить
+  fr: Retirer
+  ko: 제거
+  th: เอาออก
+  vi: Xóa
+  it: Rimuovi
+  pl: Usuń
+  uk: Прибрати
+settings.custom_extension_icons_none:
+  en: None
+  zh-TW: 無
+  zh-CN: 无
+  de: Keine
+  es: Ninguno
+  pt-BR: Nenhum
+  ja: なし
+  ru: Нет
+  fr: Aucune
+  ko: 없음
+  th: ไม่มี
+  vi: Không có
+  it: Nessuna
+  pl: Brak
+  uk: Немає
+settings.custom_extension_icons_pick:
+  en: Choose an icon file
+  zh-TW: 選擇圖示檔
+  zh-CN: 选择图标文件
+  de: Symboldatei wählen
+  es: Elegir un archivo de icono
+  pt-BR: Escolher um arquivo de ícone
+  ja: アイコンファイルを選ぶ
+  ru: Выбрать файл значка
+  fr: Choisir un fichier d’icône
+  ko: 아이콘 파일 선택
+  th: เลือกไฟล์ไอคอน
+  vi: Chọn tệp biểu tượng
+  it: Scegli un file icona
+  pl: Wybierz plik ikony
+  uk: Вибрати файл піктограми
+settings.custom_extension_icons_filter:
+  en: Icon files
+  zh-TW: 圖示檔
+  zh-CN: 图标文件
+  de: Symboldateien
+  es: Archivos de icono
+  pt-BR: Arquivos de ícone
+  ja: アイコンファイル
+  ru: Файлы значков
+  fr: Fichiers d’icône
+  ko: 아이콘 파일
+  th: ไฟล์ไอคอน
+  vi: Tệp biểu tượng
+  it: File icona
+  pl: Pliki ikon
+  uk: Файли піктограм
 settings.show_thumbnails:
   en: "Show thumbnails"
   zh-TW: "顯示縮圖"

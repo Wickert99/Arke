@@ -1,6 +1,6 @@
-//! System icons (for `.exe`, `.lnk`, `.ico` only), icons from icon files and program resources
-//! (folders' custom icons, the default apps' icons on Arke's type icons), and local-disk
-//! detection.
+//! System icons (for `.exe`, `.lnk`, `.ico`, and for every type when Arke asks Windows for file
+//! icons), icons from icon files and program resources (folders' custom icons, the default apps'
+//! icons on Arke's type icons, a user's custom extension icon), and local-disk detection.
 //!
 //! Icons come from `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, which skips
 //! thumbnail providers (third-party shell extensions). An STA is initialized on the
@@ -159,6 +159,64 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
     // SAFETY: as above.
     let mask = unsafe { Owned::new(parts.hbmMask) };
     icon_pixels(*color, *mask)
+}
+
+/// The picture in an icon file the user picked for an extension (`.ico`, `.png`, `.svg`, or
+/// another picture the image crate reads), `px` wide. `.ico` uses the frame made for that size
+/// ([`resource_icon`]); an SVG is drawn to fit. Background thread. `None` when the file can't be
+/// read as an icon.
+pub fn icon_file(path: &Path, px: u32) -> Option<Thumbnail> {
+    const MAX_FILE: u64 = 8 * 1024 * 1024;
+    if std::fs::metadata(path).ok()?.len() > MAX_FILE {
+        return None;
+    }
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map_or_default(str::to_ascii_lowercase);
+    let px = px.clamp(16, LARGEST_ICON);
+    match ext.as_str() {
+        "ico" | "icl" => resource_icon(path, 0, px),
+        "svg" | "svgz" => {
+            let bytes = std::fs::read(path).ok()?;
+            render_svg(&bytes, px)
+        }
+        _ => {
+            let bytes = std::fs::read(path).ok()?;
+            decode_thumbnail(&bytes, px).ok()
+        }
+    }
+}
+
+/// An SVG drawn to fit a `px` square, centered, as straight-alpha RGBA.
+fn render_svg(bytes: &[u8], px: u32) -> Option<Thumbnail> {
+    use resvg::{tiny_skia, usvg};
+    let px = px.clamp(1, LARGEST_ICON);
+    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default()).ok()?;
+    let size = tree.size();
+    let (width, height) = (size.width(), size.height());
+    if !(width > 0. && height > 0.) {
+        return None;
+    }
+    let edge = px as f32;
+    let scale = (edge / width).min(edge / height);
+    let transform = tiny_skia::Transform::from_scale(scale, scale)
+        .post_translate((edge - width * scale) / 2., (edge - height * scale) / 2.);
+    let mut pixmap = tiny_skia::Pixmap::new(px, px)?;
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    let rgba = pixmap
+        .pixels()
+        .iter()
+        .flat_map(|p| {
+            let c = p.demultiply();
+            [c.red(), c.green(), c.blue(), c.alpha()]
+        })
+        .collect();
+    Some(Thumbnail {
+        width: px,
+        height: px,
+        rgba,
+    })
 }
 
 /// Largest picture file a packaged app's icon is read from: its logos are a few kilobytes.
