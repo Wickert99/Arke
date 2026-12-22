@@ -1134,6 +1134,13 @@ pub(crate) struct Settings {
     pub(crate) show_extensions: bool,
     /// Thumbnails for images in grid view; type icons when off.
     pub(crate) show_thumbnails: bool,
+    /// Use Windows' own file icons (the ones File Explorer shows) instead of Arke's drawn type
+    /// icons. This fork defaults it on; tests keep Arke's drawn icons unless a test turns it on.
+    /// Thumbnails and folder icons are unchanged. Custom extension icons still win.
+    pub(crate) use_windows_file_icons: bool,
+    /// Per-extension icon files (`"lua"` → `C:\icons\lua.ico`). Keys are stored lowercase without
+    /// a leading dot. An override wins over Windows icons and Arke's drawn icons.
+    pub(crate) custom_extension_icons: std::collections::BTreeMap<String, PathBuf>,
     /// Thumbnails on network locations too (shares and mapped drives; never SFTP, WebDAV, FTP or
     /// phones). Reads the files from the server, through the network lane (`media.rs`). On by
     /// default since settings version 4 ([`Settings::migrate_to_4`] switched it on once for older
@@ -1447,6 +1454,9 @@ impl Default for Settings {
             start_location: StartLocation::default(),
             show_extensions: true,
             show_thumbnails: true,
+            // On in this fork. Tests keep the drawn icons so existing icon checks stay as they were.
+            use_windows_file_icons: cfg!(not(test)),
+            custom_extension_icons: std::collections::BTreeMap::new(),
             network_thumbnails: true,
             sort_by: SortBy::default(),
             sort_descending: false,
@@ -2062,6 +2072,7 @@ impl SettingsStore {
     /// Creates the global settings and reads the file in the background. With `path` `None` it is memory only (tests).
     pub(crate) fn init(path: Option<PathBuf>, cx: &mut App) -> Entity<Self> {
         let store = Self::unread(path.clone(), cx);
+        crate::icon_policy::apply(&store.read(cx).settings);
         // Tests compare whole menus: the one-time line in More options is left to its own test.
         #[cfg(test)]
         store.update(cx, |s, _| s.settings.pin_hint_seen = true);
@@ -2157,6 +2168,7 @@ impl SettingsStore {
         }
         let merged = loaded != file;
         self.settings = loaded;
+        crate::icon_policy::apply(&self.settings);
         cx.notify();
         if merged {
             self.schedule_save(cx);
@@ -2179,6 +2191,7 @@ impl SettingsStore {
         if self.settings == before {
             return;
         }
+        crate::icon_policy::apply(&self.settings);
         cx.notify();
         if self.loaded {
             self.schedule_save(cx);
@@ -3034,6 +3047,19 @@ mod tests {
         assert_eq!(back.shortcuts, s.shortcuts);
         assert_eq!(back.recent_commands, s.recent_commands);
         let old = parse_settings(br#"{"show_hidden": true}"#, Path::new("settings.json")).unwrap();
+        let icons = parse_settings(
+            br#"{"use_windows_file_icons": false, "custom_extension_icons": {".LUA": "C:\\icons\\lua.ico"}}"#,
+            Path::new("settings.json"),
+        )
+        .unwrap();
+        assert!(!icons.use_windows_file_icons);
+        assert_eq!(
+            icons
+                .custom_extension_icons
+                .get(".LUA")
+                .map(PathBuf::as_path),
+            Some(Path::new(r"C:\icons\lua.ico"))
+        );
         assert!(old.shortcuts.is_empty() && old.recent_commands.is_empty());
     }
 

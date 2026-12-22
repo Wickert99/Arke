@@ -50,6 +50,8 @@ crc32fast.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows-collections.workspace = true
 windows-core.workspace = true
+# Custom extension icons that are SVG files (`windows/icons.rs`)
+resvg.workspace = true
 # Packaged apps' manifests, for which items their context menu commands are for (#278)
 quick-xml.workspace = true
 zip.workspace = true

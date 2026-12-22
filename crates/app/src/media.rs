@@ -21,8 +21,11 @@
 //!   custom icons from their `desktop.ini` (#274); the same read tells Windows' own folders
 //!   (Desktop, Downloads...) apart, which get Arke's icons for them (#915).
 //! - Type icons, one per extension (no file read): Windows' for types Arke has no icon for, and
-//!   the default app's icon that Arke's own type icons wear in a corner (#280,
-//!   [`MediaKey::app_badge`]). On the same thread as the system icons.
+//!   when Settings › Appearance › "Use Windows file icons" is on, for every other type too, so a
+//!   `.lua` file shows the icon File Explorer has for it. Custom extension icons
+//!   (`custom_extension_icons` in settings.json) win over both. The default app's icon that
+//!   Arke's own type icons wear in a corner (#280, [`MediaKey::app_badge`]) is skipped when the
+//!   file already shows Windows' or a custom icon. On the same thread as the system icons.
 //! - Both only on local fixed drives (cached per drive letter, on unix per mount point; the check
 //!   itself runs in the background).
 //! - A big JPEG's thumbnail is often the preview its EXIF block carries, read with the file's
@@ -82,6 +85,8 @@ pub(crate) const SYSTEM_ICON_SIZE: u32 = 64;
 const MAX_ICON_PX: u32 = 256;
 /// Path of a type icon's key: `*` can't be in a file name, so it never names a file.
 const TYPE_ICON_PREFIX: &str = "*.";
+/// Path of a custom extension icon's key ([`crate::icon_policy::CUSTOM_PREFIX`]).
+const CUSTOM_ICON_PREFIX: &str = crate::icon_policy::CUSTOM_PREFIX;
 /// Decoded pixel bytes kept, counting what is on screen and a page around it (which stay even past
 /// it). A 192px thumbnail is about 150 KB, so roughly 100 fit; the compressed copies cover the rest.
 const CACHE_BUDGET: usize = 16 * 1024 * 1024;
@@ -571,6 +576,13 @@ impl MediaKey {
 
     /// Key for the file at `path` (whose listing entry is `entry`).
     pub(crate) fn at(path: PathBuf, entry: &Entry, thumbnail_px: Option<u32>) -> Option<Self> {
+        let key = Self::listed(path.clone(), entry, thumbnail_px);
+        Self::with_icon_overrides(path, entry, key)
+    }
+
+    /// [`Self::at`] before custom and Windows file icons: thumbnails, Arke's type icons, and the
+    /// system icons of `.exe`, `.lnk` and `.ico`.
+    fn listed(path: PathBuf, entry: &Entry, thumbnail_px: Option<u32>) -> Option<Self> {
         if entry.is_dir_like() {
             return Self::folder_icon(path, entry);
         }
@@ -645,7 +657,7 @@ impl MediaKey {
                 px: 0,
             });
         }
-        if let Some(key) = Self::type_icon(entry) {
+        if let Some(key) = Self::registered_type_icon(entry) {
             return Some(key);
         }
         // An Internet shortcut may name an icon of its own (#1286): read from the file by the
@@ -764,13 +776,84 @@ impl MediaKey {
         }
     }
 
-    /// Key for the icon Windows has for `entry`'s type ([`wants_type_icon`]): one per
-    /// extension, shared by every file of that type. Reads no file, so also for folders where
-    /// thumbnails and file icons aren't loaded (network shares).
+    /// Key for the icon Windows has for `entry`'s type ([`wants_type_icon`]), or for any type
+    /// when Windows file icons are on: one per extension, shared by every file of that type.
+    /// Reads no file, so also for folders where thumbnails and file icons aren't loaded (network
+    /// shares). A custom extension icon wins.
     pub(crate) fn type_icon(entry: &Entry) -> Option<Self> {
-        (wants_type_icon(entry)
-            && (entry.is_cloud_placeholder() || !icon_is_per_file(entry.extension())))
-        .then(|| Self::of_type(entry.extension(), MediaKind::SystemIcon, 0))
+        if let Some(custom) = Self::custom_icon(entry) {
+            return Some(custom);
+        }
+        let windows = crate::icon_policy::windows_file_icons()
+            && entry.kind == arke_core::EntryKind::File
+            && !entry.extension().is_empty();
+        if windows {
+            return Self::shell_type_icon(entry);
+        }
+        Self::registered_type_icon(entry)
+    }
+
+    /// The type icon Arke already asked Windows for: types it has no drawn icon of its own for.
+    fn registered_type_icon(entry: &Entry) -> Option<Self> {
+        wants_type_icon(entry)
+            .then(|| Self::shell_type_icon(entry))
+            .flatten()
+    }
+
+    /// One shared Windows icon per extension, unless every file of the type has its own.
+    fn shell_type_icon(entry: &Entry) -> Option<Self> {
+        if !entry.is_cloud_placeholder() && icon_is_per_file(entry.extension()) {
+            return None;
+        }
+        let mut key = Self::of_type(entry.extension(), MediaKind::SystemIcon, 0);
+        key.size = u64::from(crate::icon_policy::generation());
+        Some(key)
+    }
+
+    /// Key for the custom icon of `entry`'s extension, if Settings names one.
+    fn custom_icon(entry: &Entry) -> Option<Self> {
+        (entry.kind == arke_core::EntryKind::File
+            && crate::icon_policy::has_custom(entry.extension()))
+        .then(|| Self {
+            path: PathBuf::from(format!("{CUSTOM_ICON_PREFIX}{}", entry.extension())),
+            modified: None,
+            size: u64::from(crate::icon_policy::generation()),
+            kind: MediaKind::SystemIcon,
+            px: 0,
+        })
+    }
+
+    /// After a listing key: a picture stays; otherwise a custom extension icon, then Windows'
+    /// file icon when that setting is on, then the key the listing already chose.
+    fn with_icon_overrides(path: PathBuf, entry: &Entry, key: Option<Self>) -> Option<Self> {
+        if entry.is_dir_like() {
+            return key;
+        }
+        if key.as_ref().is_some_and(|k| k.kind.is_picture()) {
+            return key;
+        }
+        if let Some(custom) = Self::custom_icon(entry) {
+            return Some(custom);
+        }
+        if key.is_some() {
+            return key;
+        }
+        if !crate::icon_policy::windows_file_icons()
+            || entry.kind != arke_core::EntryKind::File
+            || entry.extension().is_empty()
+        {
+            return None;
+        }
+        if !entry.is_cloud_placeholder() && icon_is_per_file(entry.extension()) {
+            return Some(Self {
+                path,
+                modified: entry.modified,
+                size: entry.size,
+                kind: MediaKind::SystemIcon,
+                px: 0,
+            });
+        }
+        Self::type_icon(entry)
     }
 
     /// A key shared by every file with extension `ext` (no file is read for it).
@@ -794,8 +877,13 @@ impl MediaKey {
         let kind = arke_core::filetype::file_kind(entry);
         let arke_icon =
             !matches!(kind, FileKind::Folder | FileKind::Executable) && !wants_type_icon(entry);
-        (arke_icon && !wants_system_icon(entry) && !entry.extension().is_empty())
-            .then(|| Self::of_type(entry.extension(), MediaKind::AppBadge, px))
+        let windows_or_custom = crate::icon_policy::windows_file_icons()
+            || crate::icon_policy::has_custom(entry.extension());
+        (arke_icon
+            && !windows_or_custom
+            && !wants_system_icon(entry)
+            && !entry.extension().is_empty())
+        .then(|| Self::of_type(entry.extension(), MediaKind::AppBadge, px))
     }
 
     /// A system icon key that wants its icon at `px` physical pixels (see [`icon_source_px`]), so
@@ -841,9 +929,16 @@ impl MediaKey {
         }
     }
 
-    /// The extension of a [`Self::type_icon`] key.
+    /// The extension of a [`Self::type_icon`] or custom-icon key.
     fn type_icon_extension(&self) -> Option<&str> {
-        self.path.to_str()?.strip_prefix(TYPE_ICON_PREFIX)
+        let path = self.path.to_str()?;
+        path.strip_prefix(CUSTOM_ICON_PREFIX)
+            .or_else(|| path.strip_prefix(TYPE_ICON_PREFIX))
+    }
+
+    /// The extension of a custom-icon key.
+    fn custom_icon_extension(&self) -> Option<&str> {
+        self.path.to_str()?.strip_prefix(CUSTOM_ICON_PREFIX)
     }
 
     fn thumb_key(&self) -> ThumbKey {
@@ -1610,15 +1705,22 @@ impl MediaStore {
                         let px = icon_request_px(key.px);
                         app_icons.get(ext, key.px, || shell.app_icon(ext, px))
                     }),
-                    _ => match key.type_icon_extension() {
-                        Some(ext) => shell.type_icon(ext, key.px),
-                        None if is_url_path(&key.path) => url_look(
-                            fs.as_ref(),
-                            shell.as_ref(),
-                            &key.path,
-                            icon_request_px(key.px),
-                        ),
-                        None => shell.file_icon(&key.path, icon_request_px(key.px)),
+                    _ => match key.custom_icon_extension() {
+                        Some(ext) => crate::icon_policy::custom_path(ext)
+                            .and_then(|path| {
+                                crate::icon_policy::load_icon_file(&path, icon_request_px(key.px))
+                            })
+                            .or_else(|| shell.type_icon(ext, key.px)),
+                        None => match key.type_icon_extension() {
+                            Some(ext) => shell.type_icon(ext, key.px),
+                            None if is_url_path(&key.path) => url_look(
+                                fs.as_ref(),
+                                shell.as_ref(),
+                                &key.path,
+                                icon_request_px(key.px),
+                            ),
+                            None => shell.file_icon(&key.path, icon_request_px(key.px)),
+                        },
                     },
                 }
                 .and_then(|icon| fit_icon(icon, key.px));
@@ -2696,6 +2798,72 @@ mod icon_fit_tests {
             key(MediaKind::SystemIcon).with_icon_px(20),
             "each size is its own picture"
         );
+    }
+}
+
+#[cfg(test)]
+mod icon_override_tests {
+    use super::{MediaKey, MediaKind};
+    use crate::settings::Settings;
+    use arke_core::{Entry, EntryKind};
+    use std::path::{Path, PathBuf};
+
+    fn file(name: &str) -> Entry {
+        Entry::new(name, EntryKind::File, 10, None, 0)
+    }
+
+    fn restore() {
+        crate::icon_policy::apply(&Settings::default());
+    }
+
+    #[test]
+    fn windows_file_icons_ask_for_a_type_icon() {
+        restore();
+        let txt = file("notes.txt");
+        assert!(
+            MediaKey::sized(Path::new(r"C:\docs"), &txt, None).is_none(),
+            "drawn icons stay while the setting is off"
+        );
+        let settings = Settings {
+            use_windows_file_icons: true,
+            ..Settings::default()
+        };
+        crate::icon_policy::apply(&settings);
+        let key = MediaKey::sized(Path::new(r"C:\docs"), &txt, None).expect("a Windows type icon");
+        assert_eq!(key.kind, MediaKind::SystemIcon);
+        assert_eq!(key.path, PathBuf::from("*.txt"));
+        restore();
+    }
+
+    #[test]
+    fn a_custom_extension_icon_wins() {
+        restore();
+        let mut settings = Settings {
+            use_windows_file_icons: true,
+            ..Settings::default()
+        };
+        settings
+            .custom_extension_icons
+            .insert("lua".into(), PathBuf::from(r"C:\icons\lua.ico"));
+        crate::icon_policy::apply(&settings);
+        let key = MediaKey::sized(Path::new(r"C:\src"), &file("init.lua"), None).expect("custom");
+        assert_eq!(key.path, PathBuf::from("*custom.lua"));
+        restore();
+        assert!(MediaKey::sized(Path::new(r"C:\src"), &file("init.lua"), None).is_none());
+    }
+
+    #[test]
+    fn thumbnails_still_win_over_windows_icons() {
+        restore();
+        let settings = Settings {
+            use_windows_file_icons: true,
+            ..Settings::default()
+        };
+        crate::icon_policy::apply(&settings);
+        let key = MediaKey::sized(Path::new(r"C:\pics"), &file("shot.png"), Some(192))
+            .expect("a thumbnail");
+        assert_eq!(key.kind, MediaKind::Thumbnail);
+        restore();
     }
 }
 

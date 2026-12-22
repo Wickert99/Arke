@@ -1,0 +1,50 @@
+# Builds this fork's Windows x86_64 release binary and installer. No signing keys or private
+# tokens: the artifacts are unsigned, for trying a build of the fork.
+name: build windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: windows x86_64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: build-windows
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-about
+      - name: install Inno Setup
+        uses: ./.github/actions/install-inno-setup
+      - name: build
+        shell: bash
+        env:
+          ARKE_REQUIRE_SETUP: "1"
+        run: |
+          cargo xtask build nightly --arch x64
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arke-windows-x64
+          path: |
+            dist/*.exe
+            dist/*.pdb
+          if-no-files-found: error
+          retention-days: 14

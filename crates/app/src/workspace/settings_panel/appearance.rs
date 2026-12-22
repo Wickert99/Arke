@@ -16,7 +16,7 @@ use rust_i18n::t;
 
 use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, row, row_over, set, sub_row, sub_row_with,
-    text_button,
+    switch, text_button,
 };
 use super::tiles::{
     Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_ring, swatch_size,
@@ -232,6 +232,87 @@ pub(super) fn density(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElemen
             p.ui,
         ),
     )
+}
+
+/// Use Windows' file icons instead of Arke's drawn ones.
+pub(super) fn windows_file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::FileExt,
+        t!("settings.windows_file_icons"),
+        Some(t!("settings.windows_file_icons_desc")),
+        switch("windows-file-icons", p.s.use_windows_file_icons, |st| {
+            st.use_windows_file_icons = !st.use_windows_file_icons;
+        }),
+    )
+}
+
+/// Custom icon files per extension.
+pub(super) fn custom_extension_icons(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    row_over(
+        Icon::FileExt,
+        t!("settings.custom_extension_icons"),
+        Some(t!("settings.custom_extension_icons_desc")),
+        None,
+        custom_icons_body(p, cx),
+    )
+}
+
+fn custom_icons_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let mut list = div().flex().flex_col().gap(theme::s_8()).w_full();
+    for (ext, path) in &p.s.custom_extension_icons {
+        let ext_key = ext.clone();
+        list = list.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(theme::fs_12())
+                        .child(format!(".{ext} → {}", path.display())),
+                )
+                .child(text_button(
+                    "remove-extension-icon",
+                    t!("settings.custom_extension_icons_remove"),
+                    cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        set(cx, |s| {
+                            s.custom_extension_icons.remove(&ext_key);
+                        });
+                    }),
+                )),
+        );
+    }
+    let ext = crate::components::field(&p.panel.icon_ext_input, p.window, cx)
+        .w(theme::scaled_px(72.))
+        .h(theme::h_ctl_sm());
+    let path = crate::components::field(&p.panel.icon_path_input, p.window, cx)
+        .flex_1()
+        .min_w_0()
+        .h(theme::h_ctl_sm());
+    list.child(
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .w_full()
+            .child(ext)
+            .child(path)
+            .child(text_button(
+                "browse-extension-icon",
+                t!("settings.browse"),
+                cx.listener(|_, _: &ClickEvent, _, cx| {
+                    cx.emit(super::SettingsEvent::Browse(super::Browse::CustomIcon));
+                }),
+            ))
+            .child(text_button(
+                "add-extension-icon",
+                t!("settings.custom_extension_icons_add"),
+                cx.listener(|this, _: &ClickEvent, _, cx| this.add_custom_extension_icon(cx)),
+            )),
+    )
+    .into_any_element()
 }
 
 /// The background image card's thumbnail.
@@ -933,6 +1014,24 @@ impl SettingsPanel {
             window.focus(&self.focus, cx);
             self.sync_accent_input(window, cx);
         }
+    }
+
+    /// Adds the extension and path in the Appearance boxes as a custom icon override.
+    pub(super) fn add_custom_extension_icon(&mut self, cx: &mut Context<Self>) {
+        let ext = crate::icon_policy::normalize_ext(self.icon_ext_input.read(cx).text());
+        let path = self.icon_path_input.read(cx).text().trim().to_owned();
+        if ext.is_empty() || path.is_empty() {
+            return;
+        }
+        set(cx, |s| {
+            s.custom_extension_icons
+                .insert(ext.clone(), PathBuf::from(&path));
+        });
+        self.icon_ext_input
+            .update(cx, |input, cx| input.set_text(String::new(), cx));
+        self.icon_path_input
+            .update(cx, |input, cx| input.set_text(String::new(), cx));
+        cx.notify();
     }
 
     pub(super) fn on_image_input(

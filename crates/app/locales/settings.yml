@@ -3013,6 +3013,30 @@ settings.show_extensions:
   it: Mostra estensioni dei nomi file
   pl: Pokaż rozszerzenia nazw plików
   uk: Показувати розширення імен файлів
+settings.group_icons:
+  en: File icons
+settings.windows_file_icons:
+  en: Use Windows file icons
+settings.windows_file_icons_desc:
+  en: Show the same icons File Explorer uses for each file type. Turn off to use Arke's drawn icons.
+settings.custom_extension_icons:
+  en: Custom extension icons
+settings.custom_extension_icons_desc:
+  en: "Override the icon for a file extension with an .ico, .png, or .svg file. Stored in settings.json as custom_extension_icons, for example {\"lua\": \"C:\\\\icons\\\\lua.ico\"}. Overrides win over Windows and drawn icons."
+settings.custom_extension_icons_ext:
+  en: lua
+settings.custom_extension_icons_path:
+  en: Icon file path
+settings.custom_extension_icons_add:
+  en: Add
+settings.custom_extension_icons_remove:
+  en: Remove
+settings.custom_extension_icons_none:
+  en: None
+settings.custom_extension_icons_pick:
+  en: Choose an icon file
+settings.custom_extension_icons_filter:
+  en: Icon files
 settings.show_thumbnails:
   en: "Show thumbnails"
   zh-TW: "顯示縮圖"
