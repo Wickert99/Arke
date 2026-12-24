@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Recycle Bin page. Opened from its row in the sidebar's pinned list; replaces the panes, like Settings.
 //! The page itself is in `recycle_bin.rs`; this handles open/close, the top bar, and yielding on navigation.
 
@@ -102,7 +106,8 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let shell = Arc::clone(&self.services.shell);
-        let view = cx.new(|cx| RecycleBin::new(shell, window, cx));
+        let fs = Arc::clone(&self.services.fs);
+        let view = cx.new(|cx| RecycleBin::new(shell, Some(fs), window, cx));
         // The tab's list, which hears the drops of what is dragged out of the page (#739).
         let runner = self.active_view().downgrade();
         view.update(cx, |page, _| page.set_runner(runner));
@@ -180,6 +185,17 @@ impl Workspace {
     pub(super) fn recycle_refresh(&self, cx: &mut App) {
         if let Some(page) = &self.pages.recycle {
             page.view.update(cx, RecycleBin::refresh);
+        }
+    }
+
+    /// Refresh (the button, F5, the menu) while the tab shows the page: lists the bin again, as the
+    /// page's own F5 does, rather than the folder under it (#1881).
+    pub(super) fn recycle_reload(&self, source: &Entity<crate::explorer::Explorer>, cx: &mut App) {
+        let shown = self.pages.recycle.as_ref().filter(|p| {
+            self.shows(&p.owner) && self.active_view().entity_id() == source.entity_id()
+        });
+        if let Some(page) = shown {
+            page.view.update(cx, RecycleBin::reload);
         }
     }
 

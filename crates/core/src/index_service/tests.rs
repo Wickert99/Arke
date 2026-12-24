@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Tests of the index service: shared helpers here, the tests by topic in the modules below.
 
 use super::*;
@@ -15,6 +19,7 @@ mod folders;
 mod hot;
 mod journal;
 mod left_out;
+mod open;
 mod search;
 mod set;
 
@@ -48,6 +53,7 @@ fn opts(cache: Option<PathBuf>) -> IndexOptions {
         max_items: None,
         incremental: false,
         private_bytes: || None,
+        searches: Arc::default(),
     }
 }
 

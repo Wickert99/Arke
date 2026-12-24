@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The index of a set of drives ([`IndexSet`]): an index service per drive, each with a saved
 //! file of its own (`index-drive-c.bin`), searched as one.
 //!
@@ -21,7 +25,7 @@ use crate::frecency::FrecencySnapshot;
 use crate::fs::Fs;
 use crate::index::RootDrive;
 use crate::index::{BuildRules, Index, IndexHeader, IndexHit, IndexedTree, ItemSink};
-use crate::index_query::{Clock, NameMatch};
+use crate::index_query::{Clock, NameMatch, Wanted};
 
 /// A drive's saved files are deleted once it has been away this long; one that comes back
 /// sooner finds its index as it left it.
@@ -235,14 +239,15 @@ impl IndexSet {
         &self,
         input: &str,
         clock: Clock,
-        names: NameMatch,
+        wanted: impl Into<Wanted>,
         limit: usize,
         show_hidden: bool,
         cancel: &AtomicBool,
     ) -> Option<Vec<IndexHit>> {
+        let wanted = wanted.into();
         let parts = self.parts();
         let search = |part: &Arc<IndexService>| {
-            part.search_until(input, clock, names, limit, show_hidden, cancel)
+            part.search_until(input, clock, wanted, limit, show_hidden, cancel)
         };
         let (first, others) = match parts.as_slice() {
             [] => return Some(Vec::new()),
@@ -279,6 +284,21 @@ impl IndexSet {
             hits.extend(one?);
         }
         Some(best(hits, limit))
+    }
+
+    /// [`IndexService::count_until`] over every drive.
+    pub fn count_until(
+        &self,
+        input: &str,
+        clock: Clock,
+        names: NameMatch,
+        show_hidden: bool,
+        cancel: &AtomicBool,
+    ) -> Option<usize> {
+        self.parts()
+            .iter()
+            .map(|part| part.count_until(input, clock, names, show_hidden, cancel))
+            .sum()
     }
 
     /// [`IndexService::frecent_hits`] over every drive.
@@ -628,6 +648,7 @@ impl SetInner {
             max_items: o.max_items,
             incremental: o.incremental,
             private_bytes: o.private_bytes,
+            searches: Arc::clone(&o.searches),
         }
     }
 }

@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Win+E where Windows no longer asks the registration (#34).
 //!
 //! "Win+E and the File Explorer icon open Arke too" registers Arke for the `opennewwindow` verb of
@@ -56,12 +60,12 @@ use std::time::{Duration, Instant};
 
 use arke_core::wide;
 use parking_lot::Mutex;
-use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, LPARAM, LRESULT, WAIT_FAILED, WPARAM};
+use windows::Win32::Foundation::{ERROR_SUCCESS, LPARAM, LRESULT, WAIT_FAILED, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_ANY, RegGetValueW};
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcessId, SetEvent};
+use windows::Win32::System::Threading::{GetCurrentProcessId, SetEvent};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
     KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY,
@@ -72,6 +76,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
 };
 use windows::core::{Owned, PCWSTR};
+
+use super::reg_watch::{Event, RegistryWatch, Watched};
 
 const VK_E: u16 = 0x45;
 const VK_LWIN: u16 = 0x5B;
@@ -98,7 +104,10 @@ const LATE_MAX_MS: u32 = 60_000;
 /// Installs at most this often for a late key or a request, so a PC so busy that every key is late
 /// doesn't reinstall (and log) on every key.
 const MIN_GAP_MS: u64 = 10_000;
-/// The backstop: installs again this long after the last install, whatever happened.
+/// The backstop: installs again this long after the last install, whatever happened. A time,
+/// not an event, because Windows says nothing when it removes a hook that answered too slowly,
+/// nor when another program puts its own hook ahead of Arke's (#1143, #1384); the events there
+/// are (a late key, File Explorer opening at Home) already reinstall at once.
 const PERIOD_MS: u64 = 5 * 60 * 1000;
 
 /// Where Windows notes the direct launch handlers of each session, under `HKEY_CURRENT_USER`.
@@ -742,7 +751,7 @@ pub fn refresh(before: impl FnOnce() -> UsedBefore) {
             "Win+E: File Explorer opened at Home or This PC and no Win+E hook runs; direct launch \
              {} ({})",
             if direct_launch_active() {
-                "on now, the hook starts within half a minute"
+                "on now, the hook starts when the change is noticed"
             } else {
                 "off, Win+E is left to the registration"
             },
@@ -777,6 +786,52 @@ pub fn set_wanted(wanted: bool) {
     WANTED.store(wanted, Ordering::Relaxed);
 }
 
+/// Where the direct launch state can change, deepest first: the handlers key (its values, no
+/// subkeys), else the session's key, else `SessionInfo`, both with their subkeys so the key
+/// appearing below is heard. Each is tried in turn when the watch is armed, since a key that
+/// doesn't exist can't be watched.
+fn watch_candidates(session: &str) -> [Watched; 3] {
+    [
+        (handlers_key(session), false),
+        (format!(r"{SESSION_INFO}\{session}"), true),
+        (SESSION_INFO.to_owned(), true),
+    ]
+}
+
+/// Follows the state [`direct_launch_active`] reads without a timer: the registry tells when
+/// Windows changes it, and so does Explorer restarting (the taskbar is created again, which is
+/// when Windows rewrites it). Each of those sends a request on the channel given to
+/// [`Self::start`]; the one who gets it reads the state. Dropping this ends the thread.
+pub struct DirectLaunchWatch {
+    _registry: RegistryWatch,
+}
+
+impl DirectLaunchWatch {
+    /// Starts watching; each change arrives on `tx`. The state isn't read here, so the first read
+    /// is up to the caller.
+    pub fn start(tx: flume::Sender<()>) -> Option<Self> {
+        let thread_tx = tx.clone();
+        let registry = RegistryWatch::start(
+            "direct-launch-watch",
+            watch_candidates(&session().to_string()).into(),
+            move || {
+                // Ignored: a request is already waiting when the queue is full.
+                let _ = thread_tx.try_send(());
+            },
+        )?;
+        super::tray::follow_taskbar_restarts(Some(tx));
+        Some(Self {
+            _registry: registry,
+        })
+    }
+}
+
+impl Drop for DirectLaunchWatch {
+    fn drop(&mut self) {
+        super::tray::follow_taskbar_restarts(None);
+    }
+}
+
 /// The running hook; dropping it removes the hook and ends its thread.
 pub struct Hook {
     stopped: Arc<AtomicBool>,
@@ -784,25 +839,6 @@ pub struct Hook {
     /// doesn't depend on a message posted to a queue that may be full. Shared with the thread,
     /// so it stays open until both are done with it.
     stop: Arc<Event>,
-}
-
-/// An event the hook thread sleeps on, closed when the last share is dropped.
-struct Event(Owned<HANDLE>);
-
-// SAFETY: an event handle may be set, waited on and closed from any thread.
-unsafe impl Send for Event {}
-// SAFETY: as above; setting and waiting need no exclusive access.
-unsafe impl Sync for Event {}
-
-impl Event {
-    /// A new unnamed event, not set; `manual` keeps it set until reset, otherwise a wait resets it.
-    fn new(manual: bool) -> Option<Arc<Self>> {
-        // SAFETY: an unnamed event, not set; no pointers.
-        let event = unsafe { CreateEventW(None, manual, false, PCWSTR::null()) }.ok()?;
-        // SAFETY: CreateEventW returned a new handle that only this holds; closed when the
-        // last share of the Arc goes.
-        Some(Arc::new(Self(unsafe { Owned::new(event) })))
-    }
 }
 
 impl Hook {
@@ -1083,6 +1119,22 @@ fn mask_start_menu() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The watch goes to the narrowest key there is, and to one that sees the handlers key
+    /// appear while it doesn't exist yet.
+    #[test]
+    fn the_watch_starts_at_the_handlers_and_widens_to_where_they_would_appear() {
+        let keys = watch_candidates("2");
+        assert_eq!(
+            keys[0],
+            (handlers_key("2"), false),
+            "the values of the handlers key itself"
+        );
+        assert!(keys[1].1 && keys[1].0.ends_with(r"SessionInfo\2"));
+        assert!(keys[2].1 && keys[2].0.ends_with("SessionInfo"));
+        // Each one contains the one before it, so a key made later is below one watched.
+        assert!(keys[0].0.starts_with(&keys[1].0) && keys[1].0.starts_with(&keys[2].0));
+    }
 
     fn press(vk: u16, up: bool) -> INPUT {
         INPUT {

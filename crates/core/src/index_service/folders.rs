@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! What the service answers about a folder from the index while it covers the folder live:
 //! sizes (with the skipped folders' totals and what changed in them) and the items under it.
 
@@ -322,6 +326,8 @@ impl IndexService {
         if shared.opts.max_items.is_some_and(|max| index.len() >= max) || !index.has_children() {
             return None;
         }
-        index.items_under(dir, Some(&*delta), show_hidden, cancel, found)
+        // Each item it holds as it is now comes with the index ([`crate::index::TreeItem::kept`]):
+        // a search keeps the index and the items' ids, not the items.
+        index.items_under_kept(dir, Some(&*delta), show_hidden, cancel, found)
     }
 }

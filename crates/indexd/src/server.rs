@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The service's pipe server: accepts only allowed users, one thread per connection.
 //!
 //! - The pipe ACL grants only SYSTEM and the users named at install (read and write data, no
@@ -961,6 +965,7 @@ mod tests {
             max_items: None,
             incremental: false,
             private_bytes: || None,
+            searches: Arc::default(),
         };
         let start =
             || IndexService::start(Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>, opts(), || {});

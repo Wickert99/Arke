@@ -121,6 +121,63 @@ SetupLogging=yes
 #define LangIt FileExists(CompilerPath + "Languages\Italian.isl")
 #define LangPl FileExists(CompilerPath + "Languages\Polish.isl")
 #define LangUk FileExists(CompilerPath + "Languages\Ukrainian.isl")
+#define LangSk FileExists(CompilerPath + "Languages\Slovak.isl")
+#define LangCs FileExists(CompilerPath + "Languages\Czech.isl")
+
+; A release build sets ARKE_REQUIRE_ALL_LANGUAGES (the install-inno-setup action does), and then a
+; language whose file is missing stops the build instead of being left out of the installer (#2301).
+; A local build without it still skips what its Inno Setup lacks.
+#define Strict (GetEnv("ARKE_REQUIRE_ALL_LANGUAGES") != "")
+#if Strict
+#if !ZhTw
+#error Languages\ChineseTraditional.isl is missing from Inno Setup
+#endif
+#if !ZhCn
+#error Languages\ChineseSimplified.isl is missing from Inno Setup
+#endif
+#if !LangJa
+#error Languages\Japanese.isl is missing from Inno Setup
+#endif
+#if !LangDe
+#error Languages\German.isl is missing from Inno Setup
+#endif
+#if !LangEs
+#error Languages\Spanish.isl is missing from Inno Setup
+#endif
+#if !LangPtBr
+#error Languages\BrazilianPortuguese.isl is missing from Inno Setup
+#endif
+#if !LangRu
+#error Languages\Russian.isl is missing from Inno Setup
+#endif
+#if !LangFr
+#error Languages\French.isl is missing from Inno Setup
+#endif
+#if !LangKo
+#error Languages\Korean.isl is missing from Inno Setup
+#endif
+#if !LangTh
+#error Languages\Thai.isl is missing from Inno Setup
+#endif
+#if !LangVi
+#error Languages\Vietnamese.isl is missing from Inno Setup
+#endif
+#if !LangIt
+#error Languages\Italian.isl is missing from Inno Setup
+#endif
+#if !LangPl
+#error Languages\Polish.isl is missing from Inno Setup
+#endif
+#if !LangUk
+#error Languages\Ukrainian.isl is missing from Inno Setup
+#endif
+#if !LangSk
+#error Languages\Slovak.isl is missing from Inno Setup
+#endif
+#if !LangCs
+#error Languages\Czech.isl is missing from Inno Setup
+#endif
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -165,6 +222,12 @@ Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
 #endif
 #if LangUk
 Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+#endif
+#if LangSk
+Name: "sk"; MessagesFile: "compiler:Languages\Slovak.isl"
+#endif
+#if LangCs
+Name: "cs"; MessagesFile: "compiler:Languages\Czech.isl"
 #endif
 
 [Messages]
@@ -216,6 +279,12 @@ pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Arke, przeznaczona d
 #if LangUk
 uk.WindowsVersionNotSupported=Це версія Arke для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: arke-setup.exe на тій самій сторінці завантаження.
 #endif
+#if LangSk
+sk.WindowsVersionNotSupported=Toto je verzia Arke pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: arke-setup.exe na tej istej stránke na stiahnutie.
+#endif
+#if LangCs
+cs.WindowsVersionNotSupported=Toto je verze Arke pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: arke-setup.exe na stejné stránce ke stažení.
+#endif
 #endif
 
 [CustomMessages]
@@ -261,6 +330,12 @@ pl.KeepSettings=Zachować ustawienia Arke, przypięte foldery i obszary robocze 
 #endif
 #if LangUk
 uk.KeepSettings=Зберегти параметри Arke, закріплені папки та робочі області на наступний раз?
+#endif
+#if LangSk
+sk.KeepSettings=Ponechať nastavenia Arke, pripnuté priečinky a pracovné priestory na budúce?
+#endif
+#if LangCs
+cs.KeepSettings=Ponechat nastavení Arke, připnuté složky a pracovní prostory pro příště?
 #endif
 
 [Tasks]

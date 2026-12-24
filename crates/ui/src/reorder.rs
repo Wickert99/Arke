@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Drag to reorder, as the sidebar's favorites do: the item taken leaves its place empty while a
 //! copy of it follows the pointer, the others slide to their new places as the order changes
 //! under the drag ([`crate::motion::Flip`]), and the order is the list's own from the first move.
@@ -167,6 +171,23 @@ pub fn insertion_mark(vertical: bool, before: bool) -> gpui::Div {
             bar.bottom(px(-2.))
         }
     }
+}
+
+/// What follows the pointer while an item of a list that shows where it lands with
+/// [`insertion_mark`] is dragged (Settings > Context menu's rows, the details columns in Settings):
+/// `item`, below and to the right of the pointer, so that the mark is in view; that is half the
+/// item's `height` from the pointer at most. `grabbed`: where in the item the pointer took hold of
+/// it, which GPUI draws the drag's view that far up and left of the pointer.
+pub fn follow_pointer(
+    grabbed: Point<Pixels>,
+    height: Pixels,
+    item: impl gpui::IntoElement,
+) -> gpui::Div {
+    use gpui::{ParentElement as _, div};
+    div()
+        .pl(grabbed.x + crate::theme::s_12())
+        .pt(grabbed.y + height / 2. + crate::theme::s_4())
+        .child(item)
 }
 
 /// Styles an item that drags to reorder: the hand at rest, as on the favorites tiles, and its

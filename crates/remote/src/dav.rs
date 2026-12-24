@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! WebDAV client (RFC 4918 subset): PROPFIND depth 1 for listing, GET, PUT, MKCOL, MOVE and
 //! DELETE. HTTP itself goes through a [`Transport`] (WinHTTP in Arke, so Windows' certificate
 //! store and proxy settings apply).
@@ -775,5 +779,25 @@ mod tests {
         assert!(matches!(dav.stat("/dav"), Err(RemoteError::Server(_))));
         assert!(matches!(dav.list("/dav"), Err(RemoteError::Server(_))));
         assert!(matches!(dav.mkdir("/dav/a"), Err(RemoteError::Exists)));
+    }
+
+    /// How long the answer for a folder of 10,000 files takes to read. Run in release.
+    #[test]
+    #[ignore = "benchmark; run manually"]
+    #[expect(clippy::print_stdout, reason = "the result")]
+    fn list_speed() {
+        let (head, rest) = NEXTCLOUD.split_at(NEXTCLOUD.find(" <d:response>").unwrap());
+        let (items, tail) = rest.split_at(rest.find("</d:multistatus>").unwrap());
+        let xml = format!("{head}{}{tail}", items.repeat(10_000));
+        let count = parse_multistatus(&xml).unwrap().len();
+        let mut took: Vec<_> = (0..31)
+            .map(|_| {
+                let started = std::time::Instant::now();
+                assert_eq!(parse_multistatus(&xml).unwrap().len(), count);
+                started.elapsed()
+            })
+            .collect();
+        took.sort();
+        println!("{count} items: median {:?}, best {:?}", took[15], took[0]);
     }
 }

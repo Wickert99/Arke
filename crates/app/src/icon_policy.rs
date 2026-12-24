@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Which icons files show: Arke's drawn ones, Windows' shell icons, or a custom picture per
 //! extension. The Settings page writes the choice; views and the icon loader read it.
 //!

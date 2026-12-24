@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! File operations with a place in an archive among their paths ([`RemoteShell`]): copying and
 //! moving out of one, and changing a zip (#515, #1490).
 //!
@@ -211,6 +215,22 @@ impl RemoteShell {
             done.drain(..extra);
         }
         (result, undo)
+    }
+
+    /// The second half of a move out of archives whose items were put in place as administrator
+    /// (`unpack.rs`): `gone`, which got there, leave their archives, as the user, with the folders
+    /// `emptied` by that. Returns how the copy ended, `result`, with what this added to it.
+    pub(super) fn leave_archives(
+        &self,
+        gone: &[PathBuf],
+        emptied: &[PathBuf],
+        owner: Option<WindowRef>,
+        progress: &Arc<OpProgress>,
+        result: Result<OpOutcome, ShellError>,
+    ) -> Result<OpOutcome, ShellError> {
+        let mut work = Work::new(self, owner, progress, None);
+        let ended = work.delete_packed(gone, emptied, true).and(result);
+        work.end(ended).0
     }
 
     /// Undoes an operation on archives ([`Self::run_in_archives`]) if they are as it left them.
@@ -1014,11 +1034,7 @@ impl Plan {
 /// programs zip files: without one nothing on a disk is replaced ([`Seen::is`]), but here a size
 /// that is still the same has to do. The zip itself is the one this was worked out on.
 fn undated(seen: &Seen, target: &Path, now: Found) -> bool {
-    seen.modified.is_none()
-        && now.modified.is_none()
-        && !now.is_dir
-        && now.size == seen.size
-        && arke_core::path::key(&seen.path) == arke_core::path::key(target)
+    seen.is_undated(&now) && arke_core::path::key(&seen.path) == arke_core::path::key(target)
 }
 
 /// The names in the folder `folder` of a zip, lowercased, with those `given` away in it.

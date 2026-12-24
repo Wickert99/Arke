@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Rebuilds: when the index is stale, scheduling and running walks, incremental refreshes, and
 //! folding the delta in instead of walking.
 
@@ -376,6 +380,8 @@ impl Shared {
         self.rules_unsaved.store(true, Ordering::Release);
         *self.pruned.lock() = None;
         self.install(index, carried);
+        // Other contents than before, unlike a merged index, which holds the same items.
+        self.opts.searches.all_changed();
         if !away.is_empty() {
             // They are in no checkpoint of this index yet: write one soon.
             *self.last_checkpoint.lock() = None;

@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Tests of what changes in an installed index without a new one: items taken out, folders left
 //! out or gone into again as the exclusions change, and a merge baking that in.
 
@@ -49,8 +53,8 @@ fn under(index: &Index, dir: &str) -> (Vec<String>, Vec<String>) {
             None,
             true,
             &AtomicBool::new(false),
-            &mut |rel, _| {
-                items.push(rel.to_owned());
+            &mut |item| {
+                items.push(item.rel.to_owned());
                 std::ops::ControlFlow::Continue(())
             },
         )
@@ -81,7 +85,7 @@ fn a_removed_folder_is_taken_out_with_its_contents() {
                 None,
                 true,
                 &AtomicBool::new(false),
-                &mut |_, _| std::ops::ControlFlow::Continue(()),
+                &mut |_| std::ops::ControlFlow::Continue(()),
             )
             .is_none()
     );
