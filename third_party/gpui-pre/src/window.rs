@@ -1304,6 +1304,8 @@ pub struct Window {
     key_held: bool,
     touch_gestures: TouchGestureRecognizer,
     touch_prediction_enabled: bool,
+    /// Arke: the scroll being dispatched is a finger's on a touch screen, or its momentum.
+    touch_scroll: bool,
     long_press_timer: Option<Task<()>>,
     long_press_capture: Option<EntityId>,
     pub(crate) refreshing: bool,
@@ -2547,6 +2549,7 @@ impl Window {
                     .map_or_else(GestureTuning::default, |gestures| gestures.tuning()),
             ),
             touch_prediction_enabled: true,
+            touch_scroll: false,
             long_press_timer: None,
             long_press_capture: None,
             refreshing: false,
@@ -3504,6 +3507,12 @@ impl Window {
         cx.hand_active_drag_to_platform(self.handle.window_id());
         self.refresh();
         true
+    }
+
+    /// Arke: the smallest size the window can be given from here on, in place of
+    /// `WindowOptions::window_min_size`. Only Windows takes it.
+    pub fn set_min_size(&mut self, min: Size<Pixels>) {
+        self.platform_window.set_min_size(min);
     }
 
     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)
@@ -6310,7 +6319,11 @@ impl Window {
         let old_modality = self.last_input_modality;
         self.last_input_modality = match &event {
             PlatformInput::KeyDown(_) => InputModality::Keyboard,
-            PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
+            // The release too: a key that went down while the button was held (a remapping tool
+            // that keeps sending one) would else leave it over nothing, and the click is lost.
+            PlatformInput::MouseMove(_)
+            | PlatformInput::MouseDown(_)
+            | PlatformInput::MouseUp(_) => InputModality::Mouse,
             // A drag from another program moves the pointer too, without mouse moves of this
             // window's own: else a drop right after typing hovers nothing and lands nowhere.
             PlatformInput::FileDrop(
@@ -6531,6 +6544,12 @@ impl Window {
         self.touch_prediction_enabled = enabled;
     }
 
+    /// Arke: whether the scroll event being handled comes from a finger on a touch screen (or
+    /// glides on after one), not from a wheel or a touchpad.
+    pub fn is_touch_scroll(&self) -> bool {
+        self.touch_scroll
+    }
+
     /// Runs the portable gesture recognizer over a raw touch event and
     /// dispatches whatever it resolves (scroll steps, synthesized taps)
     /// through the ordinary mouse-event path.
@@ -6538,6 +6557,9 @@ impl Window {
         let mut event = event.clone();
         if !self.touch_prediction_enabled {
             event.predicted_position = None;
+        }
+        if let Some(touch_drag) = self.touch_gestures.offer_moving_touch(&event) {
+            self.dispatch_recognized_touch_gesture(touch_drag, cx);
         }
         let recognized_gestures = self.touch_gestures.handle_event(&event);
         if event.phase == crate::TouchPhase::Started
@@ -6578,7 +6600,9 @@ impl Window {
             RecognizedTouchGesture::Scroll(scroll_wheel) => {
                 self.mouse_position = scroll_wheel.position;
                 cx.propagate_event = true;
+                self.touch_scroll = true;
                 self.dispatch_mouse_event(&scroll_wheel, cx);
+                self.touch_scroll = false;
             }
             RecognizedTouchGesture::Tap { down, up } => {
                 self.mouse_position = up.position;
@@ -7763,8 +7787,18 @@ impl Window {
     }
 
     /// Debug representation of the last frame's accessibility information.
+    ///
+    /// Arke: `None` unless [`Self::set_a11y_debug_tree`] turned keeping it on before that frame.
     pub fn debug_a11y_tree_json(&self) -> Option<String> {
         self.a11y.debug_tree_json()
+    }
+
+    /// Arke: keeps a copy of each frame's accessibility tree for
+    /// [`Self::debug_a11y_tree_json`], from the next frame on. Off by default: the copy is a clone
+    /// of the whole tree every frame while an assistive technology is connected. The test
+    /// platform turns it on when it connects one (`simulate_window_a11y_activation`).
+    pub fn set_a11y_debug_tree(&mut self, enabled: bool) {
+        self.a11y.set_debug_tree(enabled);
     }
 
     /// Register a listener for an accessibility action on a specific node.
@@ -9492,6 +9526,40 @@ mod tests {
         cx.simulate_window_resize(handle, resized_size);
         cx.run_until_parked();
         assert_eq!(window_state(cx), (false, resized_size, resized_size));
+    }
+
+    /// Arke: the accessibility tree is copied for `debug_a11y_tree_json` only while asked for,
+    /// not on every frame a screen reader is connected.
+    #[gpui::test]
+    fn a11y_debug_tree_is_kept_only_when_asked(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, _| EmptyView);
+        // The frame after a screen reader connects builds the tree; draw past it.
+        let draw = |cx: &mut TestAppContext| {
+            for _ in 0..3 {
+                cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx))
+                    .unwrap();
+            }
+        };
+        let kept = |cx: &mut TestAppContext| {
+            window
+                .update(cx, |_, window, _| window.debug_a11y_tree_json())
+                .unwrap()
+        };
+
+        // A screen reader connects: the tree is built and sent, but no copy is kept.
+        cx.test_window(window.into()).simulate_a11y_activation();
+        draw(cx);
+        assert_eq!(kept(cx), None);
+
+        // The test platform's own activation asks for the copy.
+        cx.simulate_window_a11y_activation(window.into());
+        draw(cx);
+        assert!(kept(cx).is_some());
+
+        window
+            .update(cx, |_, window, _| window.set_a11y_debug_tree(false))
+            .unwrap();
+        assert_eq!(kept(cx), None);
     }
 
     /// Platforms that stop requesting frames for idle windows (currently web)

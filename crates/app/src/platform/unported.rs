@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Systems Arke isn't ported to yet: stand-ins with the names and signatures the facades give on
 //! Windows, so the app builds there and the shared code stays honest. Nothing here works; a port
 //! replaces this module with one of its own beside `windows.rs`.
@@ -133,6 +137,17 @@ pub(crate) mod takeover {
     pub(crate) enum KeyHook {}
 
     impl KeyHook {
+        /// Never starts: no key skips a registration here.
+        pub(crate) fn start(_tx: flume::Sender<()>) -> Option<Self> {
+            None
+        }
+    }
+
+    /// What follows whether the "open the file manager" key skips the registration: nothing to
+    /// follow here.
+    pub(crate) enum DirectLaunchWatch {}
+
+    impl DirectLaunchWatch {
         /// Never starts: no key skips a registration here.
         pub(crate) fn start(_tx: flume::Sender<()>) -> Option<Self> {
             None

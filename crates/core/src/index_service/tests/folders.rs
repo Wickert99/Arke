@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Tests of what the service answers about a folder: its items and sizes.
 
 use super::*;
@@ -9,7 +13,7 @@ fn items(svc: &IndexService) -> Option<usize> {
         Path::new(r"\\nas\s"),
         false,
         &AtomicBool::new(false),
-        &mut |_, _| {
+        &mut |_| {
             count += 1;
             std::ops::ControlFlow::Continue(())
         },

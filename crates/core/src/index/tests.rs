@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Tests of the index: shared helpers here, the tests by topic in the modules below.
 
 use std::collections::HashMap;
@@ -166,8 +170,8 @@ fn collect_under(
     cancel: &AtomicBool,
 ) -> Option<Under<Entry>> {
     let mut items = Vec::new();
-    let tree = index.items_under(dir, delta, show_hidden, cancel, &mut |rel, entry| {
-        items.push((rel.to_owned(), entry));
+    let tree = index.items_under(dir, delta, show_hidden, cancel, &mut |item| {
+        items.push((item.rel.to_owned(), item.entry()));
         std::ops::ControlFlow::Continue(())
     })?;
     Some((items, tree.unindexed))

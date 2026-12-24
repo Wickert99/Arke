@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Permanent delete (Shift+Delete, and deleting from the Recycle Bin; already confirmed by
 //! Arke), done with a custom walk instead of the Windows copy engine.
 //!
@@ -530,7 +534,7 @@ fn remove_tree(
 }
 
 /// Removes `path`, clearing the read-only attribute and retrying if it was set (`readonly`).
-fn remove_writable(
+pub(crate) fn remove_writable(
     path: &Path,
     readonly: bool,
     remove: fn(&Path) -> io::Result<()>,
