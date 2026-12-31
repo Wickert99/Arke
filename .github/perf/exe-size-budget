@@ -15,7 +15,7 @@
 # the next version's clips only from its RC on. The welcome page's clips of searching and of two
 # folders side by side add 0.8 MB; its other four are the same files as in what's new, stored once.
 # This fork's Windows file icons and custom extension icons add about 191 KB, so the limit is
-# 200 KB above 0.15.0's.
+# 200 KB above upstream's.
 # Raising it is a deliberate change: do it in the pull request that adds the weight, with a reason
 # in the commit message.
 71300000
